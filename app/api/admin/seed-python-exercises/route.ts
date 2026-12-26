@@ -1,43 +1,25 @@
-import { db } from "@/config/db";
-import { ExerciseTable, CourseChaptersTable } from "@/config/schema";
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getCourseIdParam, requireAdmin } from "@/lib/admin";
+import { seedCourseExercises } from "@/lib/seed";
+import { NextRequest } from "next/server";
 
-// Override with ?courseId=<id returned by /api/admin/seed-python-course>
 const DEFAULT_COURSE_ID = 5;
 
 export async function GET(req: NextRequest) {
-    const denied = await requireAdmin();
-    if (denied) return denied;
+    return seedCourseExercises({
+        req,
+        label: "Python",
+        courseTitle: "Python Fundamentals",
+        defaultCourseId: DEFAULT_COURSE_ID,
+        requiredChapters: 5,
+        buildExercises: (COURSE_ID, chapters) => {
+            const CHAPTER_IDS = {
+                helloPython: chapters.find(c => c.orderIndex === 1)?.id!,
+                variablesTypes: chapters.find(c => c.orderIndex === 2)?.id!,
+                controlFlow: chapters.find(c => c.orderIndex === 3)?.id!,
+                functions: chapters.find(c => c.orderIndex === 4)?.id!,
+                listsStrings: chapters.find(c => c.orderIndex === 5)?.id!,
+            };
 
-    const COURSE_ID = getCourseIdParam(req, DEFAULT_COURSE_ID);
-
-    try {
-        // 1. Fetch the chapters for this course dynamically
-        const chapters = await db
-            .select()
-            .from(CourseChaptersTable)
-            .where(eq(CourseChaptersTable.courseId, COURSE_ID))
-            .orderBy(CourseChaptersTable.orderIndex);
-
-        if (chapters.length < 5) {
-            return NextResponse.json(
-                { error: `Found only ${chapters.length} chapters for course ${COURSE_ID}. Did Step 1 finish successfully?` },
-                { status: 400 }
-            );
-        }
-
-        // Map the chapter IDs dynamically based on their orderIndex
-        const CHAPTER_IDS = {
-            helloPython: chapters.find(c => c.orderIndex === 1)?.id!,
-            variablesTypes: chapters.find(c => c.orderIndex === 2)?.id!,
-            controlFlow: chapters.find(c => c.orderIndex === 3)?.id!,
-            functions: chapters.find(c => c.orderIndex === 4)?.id!,
-            listsStrings: chapters.find(c => c.orderIndex === 5)?.id!,
-        };
-
-        const DATA = [
+            return [
             // ═══════════════════════════════════════════
             // Chapter 1: Hello Python
             // ═══════════════════════════════════════════
@@ -273,46 +255,7 @@ export async function GET(req: NextRequest) {
                 expectedOutput: "Sum: 150\nAverage: 30.0\n",
                 hintXpPenalty: 15,
             },
-        ];
-
-        let successCount = 0;
-        let errors = [];
-
-        // Insert sequentially to avoid overlapping errors
-        for (const item of DATA) {
-            try {
-                await db.insert(ExerciseTable).values(item).onConflictDoUpdate({
-                    target: ExerciseTable.slug,
-                    set: {
-                        courseId: item.courseId,
-                        chapterId: item.chapterId,
-                        name: item.name,
-                        xp: item.xp,
-                        difficulty: item.difficulty,
-                        orderIndex: item.orderIndex,
-                        content: item.content,
-                        task: item.task,
-                        hint: item.hint,
-                        starterCode: item.starterCode,
-                        validationRegex: item.validationRegex,
-                        expectedOutput: item.expectedOutput,
-                        hintXpPenalty: item.hintXpPenalty,
-                    }
-                });
-                successCount++;
-            } catch (err: any) {
-                errors.push(`Failed on ${item.slug}: ${err.message}`);
-            }
-        }
-
-        return NextResponse.json({
-            message: "Python exercises seed finished",
-            successCount,
-            errors: errors.length > 0 ? errors : undefined
-        });
-
-    } catch (error: any) {
-        console.error("Seed error:", error);
-        return NextResponse.json({ error: error.message, stack: error.stack }, { status: 500 });
-    }
+            ];
+        },
+    });
 }

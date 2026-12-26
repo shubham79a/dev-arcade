@@ -1,48 +1,32 @@
-import { db } from "@/config/db";
-import { ExerciseTable, CourseChaptersTable } from "@/config/schema";
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getCourseIdParam, requireAdmin } from "@/lib/admin";
+import { seedCourseExercises } from "@/lib/seed";
+import { NextRequest } from "next/server";
 
-// Override with ?courseId=<id returned by /api/admin/seed-react-course>
 const DEFAULT_COURSE_ID = 1;
 
 export async function GET(req: NextRequest) {
-    const denied = await requireAdmin();
-    if (denied) return denied;
+    return seedCourseExercises({
+        req,
+        label: "React",
+        courseTitle: "React Beginner",
+        defaultCourseId: DEFAULT_COURSE_ID,
+        requiredChapters: 12,
+        buildExercises: (COURSE_ID, chapters) => {
+            const CH = {
+                helloReact: chapters.find(c => c.orderIndex === 1)?.id!,
+                components: chapters.find(c => c.orderIndex === 2)?.id!,
+                styling: chapters.find(c => c.orderIndex === 3)?.id!,
+                useState: chapters.find(c => c.orderIndex === 4)?.id!,
+                events: chapters.find(c => c.orderIndex === 5)?.id!,
+                conditional: chapters.find(c => c.orderIndex === 6)?.id!,
+                lists: chapters.find(c => c.orderIndex === 7)?.id!,
+                forms: chapters.find(c => c.orderIndex === 8)?.id!,
+                useEffect: chapters.find(c => c.orderIndex === 9)?.id!,
+                composition: chapters.find(c => c.orderIndex === 10)?.id!,
+                context: chapters.find(c => c.orderIndex === 11)?.id!,
+                capstone: chapters.find(c => c.orderIndex === 12)?.id!,
+            };
 
-    const COURSE_ID = getCourseIdParam(req, DEFAULT_COURSE_ID);
-
-    try {
-        const chapters = await db
-            .select()
-            .from(CourseChaptersTable)
-            .where(eq(CourseChaptersTable.courseId, COURSE_ID))
-            .orderBy(CourseChaptersTable.orderIndex);
-
-        if (chapters.length < 12) {
-            return NextResponse.json(
-                { error: `Found only ${chapters.length} chapters. Run seed-react-course first.` },
-                { status: 400 }
-            );
-        }
-
-        const CH = {
-            helloReact: chapters.find(c => c.orderIndex === 1)?.id!,
-            components: chapters.find(c => c.orderIndex === 2)?.id!,
-            styling: chapters.find(c => c.orderIndex === 3)?.id!,
-            useState: chapters.find(c => c.orderIndex === 4)?.id!,
-            events: chapters.find(c => c.orderIndex === 5)?.id!,
-            conditional: chapters.find(c => c.orderIndex === 6)?.id!,
-            lists: chapters.find(c => c.orderIndex === 7)?.id!,
-            forms: chapters.find(c => c.orderIndex === 8)?.id!,
-            useEffect: chapters.find(c => c.orderIndex === 9)?.id!,
-            composition: chapters.find(c => c.orderIndex === 10)?.id!,
-            context: chapters.find(c => c.orderIndex === 11)?.id!,
-            capstone: chapters.find(c => c.orderIndex === 12)?.id!,
-        };
-
-        const DATA = [
+            return [
             // Chapter 1: Hello React & JSX
             {
                 courseId: COURSE_ID,
@@ -574,52 +558,7 @@ export async function GET(req: NextRequest) {
                 expectedOutput: null,
                 hintXpPenalty: 18,
             },
-        ];
-
-        let inserted = 0;
-        for (const item of DATA) {
-            await db.insert(ExerciseTable).values({
-                courseId: item.courseId,
-                chapterId: item.chapterId,
-                slug: item.slug,
-                name: item.name,
-                xp: item.xp,
-                difficulty: item.difficulty,
-                orderIndex: item.orderIndex,
-                content: item.content,
-                task: item.task,
-                hint: item.hint,
-                starterCode: item.starterCode,
-                validationRegex: item.validationRegex,
-                expectedOutput: item.expectedOutput,
-                hintXpPenalty: item.hintXpPenalty,
-            }).onConflictDoUpdate({
-                target: ExerciseTable.slug,
-                set: {
-                    courseId: item.courseId,
-                    chapterId: item.chapterId,
-                    name: item.name,
-                    xp: item.xp,
-                    difficulty: item.difficulty,
-                    orderIndex: item.orderIndex,
-                    content: item.content,
-                    task: item.task,
-                    hint: item.hint,
-                    starterCode: item.starterCode,
-                    validationRegex: item.validationRegex,
-                    expectedOutput: item.expectedOutput,
-                    hintXpPenalty: item.hintXpPenalty,
-                }
-            });
-            inserted++;
-        }
-
-        return NextResponse.json({
-            message: `React exercises seeded: ${inserted} processed`,
-            courseId: COURSE_ID,
-        });
-    } catch (error: any) {
-        console.error("Seed error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+            ];
+        },
+    });
 }

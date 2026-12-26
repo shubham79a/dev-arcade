@@ -1,52 +1,36 @@
-import { db } from "@/config/db";
-import { ExerciseTable, CourseChaptersTable } from "@/config/schema";
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getCourseIdParam, requireAdmin } from "@/lib/admin";
+import { seedCourseExercises } from "@/lib/seed";
+import { NextRequest } from "next/server";
 
-// Override with ?courseId=<id returned by /api/admin/seed-js-course>
 const DEFAULT_COURSE_ID = 6;
 
 export async function GET(req: NextRequest) {
-    const denied = await requireAdmin();
-    if (denied) return denied;
+    return seedCourseExercises({
+        req,
+        label: "JavaScript",
+        courseTitle: "JavaScript Beginner",
+        defaultCourseId: DEFAULT_COURSE_ID,
+        requiredChapters: 12,
+        buildExercises: (COURSE_ID, chapters) => {
+            const CH = {
+                helloJs: chapters.find(c => c.orderIndex === 1)?.id!,
+                variables: chapters.find(c => c.orderIndex === 2)?.id!,
+                dataTypes: chapters.find(c => c.orderIndex === 3)?.id!,
+                operators: chapters.find(c => c.orderIndex === 4)?.id!,
+                conditionals: chapters.find(c => c.orderIndex === 5)?.id!,
+                loops: chapters.find(c => c.orderIndex === 6)?.id!,
+                functions: chapters.find(c => c.orderIndex === 7)?.id!,
+                arrays: chapters.find(c => c.orderIndex === 8)?.id!,
+                objects: chapters.find(c => c.orderIndex === 9)?.id!,
+                dom: chapters.find(c => c.orderIndex === 10)?.id!,
+                arrayMethods: chapters.find(c => c.orderIndex === 11)?.id!,
+                errorHandling: chapters.find(c => c.orderIndex === 12)?.id!,
+            };
 
-    const COURSE_ID = getCourseIdParam(req, DEFAULT_COURSE_ID);
+            // Helper to build starter HTML
+            const html = (body: string, css = "") =>
+                `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>JS Exercise</title>\n  <style>\n    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0f0f; color: #d6deeb; padding: 20px; }\n    .output { background: #1a1a2e; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 3px solid #00b4d8; }\n    h2 { color: #e94560; }${css}\n  </style>\n</head>\n<body>\n${body}\n</body>\n</html>`;
 
-    try {
-        const chapters = await db
-            .select()
-            .from(CourseChaptersTable)
-            .where(eq(CourseChaptersTable.courseId, COURSE_ID))
-            .orderBy(CourseChaptersTable.orderIndex);
-
-        if (chapters.length < 12) {
-            return NextResponse.json(
-                { error: `Found only ${chapters.length} chapters. Run seed-js-course first.` },
-                { status: 400 }
-            );
-        }
-
-        const CH = {
-            helloJs: chapters.find(c => c.orderIndex === 1)?.id!,
-            variables: chapters.find(c => c.orderIndex === 2)?.id!,
-            dataTypes: chapters.find(c => c.orderIndex === 3)?.id!,
-            operators: chapters.find(c => c.orderIndex === 4)?.id!,
-            conditionals: chapters.find(c => c.orderIndex === 5)?.id!,
-            loops: chapters.find(c => c.orderIndex === 6)?.id!,
-            functions: chapters.find(c => c.orderIndex === 7)?.id!,
-            arrays: chapters.find(c => c.orderIndex === 8)?.id!,
-            objects: chapters.find(c => c.orderIndex === 9)?.id!,
-            dom: chapters.find(c => c.orderIndex === 10)?.id!,
-            arrayMethods: chapters.find(c => c.orderIndex === 11)?.id!,
-            errorHandling: chapters.find(c => c.orderIndex === 12)?.id!,
-        };
-
-        // Helper to build starter HTML
-        const html = (body: string, css = "") =>
-            `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>JS Exercise</title>\n  <style>\n    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f0f0f; color: #d6deeb; padding: 20px; }\n    .output { background: #1a1a2e; padding: 15px; border-radius: 8px; margin: 10px 0; border-left: 3px solid #00b4d8; }\n    h2 { color: #e94560; }${css}\n  </style>\n</head>\n<body>\n${body}\n</body>\n</html>`;
-
-        const DATA = [
+            return [
             // ═══════════════════════════════════════
             // Chapter 1: Hello JavaScript
             // ═══════════════════════════════════════
@@ -598,46 +582,7 @@ export async function GET(req: NextRequest) {
                 expectedOutput: null,
                 hintXpPenalty: 12,
             },
-        ];
-
-        let successCount = 0;
-        let errors: string[] = [];
-
-        for (const item of DATA) {
-            try {
-                await db.insert(ExerciseTable).values(item).onConflictDoUpdate({
-                    target: ExerciseTable.slug,
-                    set: {
-                        courseId: item.courseId,
-                        chapterId: item.chapterId,
-                        name: item.name,
-                        xp: item.xp,
-                        difficulty: item.difficulty,
-                        orderIndex: item.orderIndex,
-                        content: item.content,
-                        task: item.task,
-                        hint: item.hint,
-                        starterCode: item.starterCode,
-                        validationRegex: item.validationRegex,
-                        expectedOutput: item.expectedOutput,
-                        hintXpPenalty: item.hintXpPenalty,
-                    }
-                });
-                successCount++;
-            } catch (err: any) {
-                errors.push(`Failed on ${item.slug}: ${err.message}`);
-            }
-        }
-
-        return NextResponse.json({
-            message: "JavaScript exercises seed finished",
-            successCount,
-            totalAttempted: DATA.length,
-            errors: errors.length > 0 ? errors : undefined
-        });
-
-    } catch (error: any) {
-        console.error("Seed error:", error);
-        return NextResponse.json({ error: error.message, stack: error.stack }, { status: 500 });
-    }
+            ];
+        },
+    });
 }

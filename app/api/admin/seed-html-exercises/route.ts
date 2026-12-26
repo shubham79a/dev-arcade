@@ -1,58 +1,37 @@
-import { db } from "@/config/db";
-import { ExerciseTable, CourseChaptersTable, CourseTable } from "@/config/schema";
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getCourseIdParam, requireAdmin } from "@/lib/admin";
+import { seedCourseExercises } from "@/lib/seed";
+import { NextRequest } from "next/server";
 
-const DEFAULT_COURSE_ID = 2; // HTML Beginner course fallback
+const DEFAULT_COURSE_ID = 2;
 
 export async function GET(req: NextRequest) {
-    const denied = await requireAdmin();
-    if (denied) return denied;
+    return seedCourseExercises({
+        req,
+        label: "HTML",
+        courseTitle: "HTML Beginner",
+        defaultCourseId: DEFAULT_COURSE_ID,
+        requiredChapters: 12,
+        buildExercises: (COURSE_ID, chapters) => {
+            const CH = {
+                ch1: chapters.find(c => c.orderIndex === 1)?.id ?? chapters[0].id,
+                ch2: chapters.find(c => c.orderIndex === 2)?.id ?? chapters[1].id,
+                ch3: chapters.find(c => c.orderIndex === 3)?.id ?? chapters[2].id,
+                ch4: chapters.find(c => c.orderIndex === 4)?.id ?? chapters[3].id,
+                ch5: chapters.find(c => c.orderIndex === 5)?.id ?? chapters[4].id,
+                ch6: chapters.find(c => c.orderIndex === 6)?.id ?? chapters[5].id,
+                ch7: chapters.find(c => c.orderIndex === 7)?.id ?? chapters[6].id,
+                ch8: chapters.find(c => c.orderIndex === 8)?.id ?? chapters[7].id,
+                ch9: chapters.find(c => c.orderIndex === 9)?.id ?? chapters[8].id,
+                ch10: chapters.find(c => c.orderIndex === 10)?.id ?? chapters[9].id,
+                ch11: chapters.find(c => c.orderIndex === 11)?.id ?? chapters[10].id,
+                ch12: chapters.find(c => c.orderIndex === 12)?.id ?? chapters[11].id,
+            };
 
-    try {
-        // Look up the actual HTML Beginner course ID dynamically
-        const existingCourse = await db
-            .select({ id: CourseTable.id })
-            .from(CourseTable)
-            .where(eq(CourseTable.title, "HTML Beginner"));
+            const html = (body: string) =>
+                `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>HTML Exercise</title>\n</head>\n<body>\n${body}\n</body>\n</html>`;
 
-        const COURSE_ID = existingCourse[0]?.id || getCourseIdParam(req, DEFAULT_COURSE_ID);
+            const emptyHtml = `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title></title>\n</head>\n<body>\n\n</body>\n</html>`;
 
-        const chapters = await db
-            .select()
-            .from(CourseChaptersTable)
-            .where(eq(CourseChaptersTable.courseId, COURSE_ID))
-            .orderBy(CourseChaptersTable.orderIndex);
-
-        if (chapters.length < 12) {
-            return NextResponse.json(
-                { error: `Found only ${chapters.length} chapters for course "${COURSE_ID}". Run seed-html-course first.` },
-                { status: 400 }
-            );
-        }
-
-        const CH = {
-            ch1: chapters.find(c => c.orderIndex === 1)?.id ?? chapters[0].id,
-            ch2: chapters.find(c => c.orderIndex === 2)?.id ?? chapters[1].id,
-            ch3: chapters.find(c => c.orderIndex === 3)?.id ?? chapters[2].id,
-            ch4: chapters.find(c => c.orderIndex === 4)?.id ?? chapters[3].id,
-            ch5: chapters.find(c => c.orderIndex === 5)?.id ?? chapters[4].id,
-            ch6: chapters.find(c => c.orderIndex === 6)?.id ?? chapters[5].id,
-            ch7: chapters.find(c => c.orderIndex === 7)?.id ?? chapters[6].id,
-            ch8: chapters.find(c => c.orderIndex === 8)?.id ?? chapters[7].id,
-            ch9: chapters.find(c => c.orderIndex === 9)?.id ?? chapters[8].id,
-            ch10: chapters.find(c => c.orderIndex === 10)?.id ?? chapters[9].id,
-            ch11: chapters.find(c => c.orderIndex === 11)?.id ?? chapters[10].id,
-            ch12: chapters.find(c => c.orderIndex === 12)?.id ?? chapters[11].id,
-        };
-
-        const html = (body: string) => 
-            `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>HTML Exercise</title>\n</head>\n<body>\n${body}\n</body>\n</html>`;
-
-        const emptyHtml = `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title></title>\n</head>\n<body>\n\n</body>\n</html>`;
-
-        const DATA = [
+            return [
             // Chapter 1: Introduction to HTML
             {
                 courseId: COURSE_ID,
@@ -508,51 +487,7 @@ export async function GET(req: NextRequest) {
                 expectedOutput: "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Mi Sitio</title>\n</head>\n<body>\n  <h1>Hola!</h1>\n</body>\n</html>",
                 hintXpPenalty: 8
             }
-        ];
-
-        for (const item of DATA) {
-            await db.insert(ExerciseTable).values({
-                courseId: item.courseId,
-                slug: item.slug,
-                name: item.name,
-                xp: item.xp,
-                difficulty: item.difficulty as "easy" | "medium" | "hard",
-                chapterId: item.chapterId,
-                orderIndex: item.orderIndex,
-                content: item.content,
-                task: item.task,
-                hint: item.hint,
-                starterCode: item.starterCode,
-                validationRegex: item.validationRegex,
-                expectedOutput: item.expectedOutput,
-                hintXpPenalty: item.hintXpPenalty,
-            }).onConflictDoUpdate({
-                target: ExerciseTable.slug,
-                set: {
-                    name: item.name,
-                    xp: item.xp,
-                    difficulty: item.difficulty as "easy" | "medium" | "hard",
-                    chapterId: item.chapterId,
-                    orderIndex: item.orderIndex,
-                    content: item.content,
-                    task: item.task,
-                    hint: item.hint,
-                    starterCode: item.starterCode,
-                    validationRegex: item.validationRegex,
-                    expectedOutput: item.expectedOutput,
-                    hintXpPenalty: item.hintXpPenalty,
-                }
-            });
-        }
-
-        return NextResponse.json({
-            message: "HTML exercises seeded successfully",
-            courseId: COURSE_ID,
-            exercisesCount: DATA.length
-        });
-
-    } catch (error: any) {
-        console.error("Seed error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+            ];
+        },
+    });
 }

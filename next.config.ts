@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   images: {
-    domains: ['ik.imagekit.io', 'fiverr-res.cloudinary.com', 'th.bing.com', 'media.geeksforgeeks.org']
-  }
+    remotePatterns: [
+      { protocol: "https", hostname: "ik.imagekit.io" },
+      { protocol: "https", hostname: "fiverr-res.cloudinary.com" },
+      { protocol: "https", hostname: "th.bing.com" },
+      { protocol: "https", hostname: "media.geeksforgeeks.org" },
+    ],
+  },
 };
 
 export default nextConfig;

@@ -1,5 +1,6 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { parsePositiveInt } from "./validation";
 
 // Comma-separated list of emails allowed to run admin routes, e.g. ADMIN_EMAILS=a@x.com,b@y.com
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
@@ -23,8 +24,8 @@ export async function requireAdmin(): Promise<NextResponse | null> {
     return null;
 }
 
-// Reads ?courseId= from the request, falling back to the given default
+// Reads ?courseId= from the request, falling back to the given default if missing or invalid
 export function getCourseIdParam(req: Request, fallback: number): number {
     const value = new URL(req.url).searchParams.get("courseId");
-    return value ? Number(value) : fallback;
+    return parsePositiveInt(value) ?? fallback;
 }

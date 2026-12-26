@@ -1,51 +1,36 @@
-import { db } from "@/config/db";
-import { ExerciseTable, CourseChaptersTable } from "@/config/schema";
-import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getCourseIdParam, requireAdmin } from "@/lib/admin";
+import { seedCourseExercises } from "@/lib/seed";
+import { NextRequest } from "next/server";
 
-const DEFAULT_COURSE_ID = 3; // CSS Beginner course — override with ?courseId=
+const DEFAULT_COURSE_ID = 3;
 
 export async function GET(req: NextRequest) {
-    // const denied = await requireAdmin();
-    // if (denied) return denied;
+    return seedCourseExercises({
+        req,
+        label: "CSS",
+        courseTitle: "CSS Beginner",
+        defaultCourseId: DEFAULT_COURSE_ID,
+        requiredChapters: 12,
+        buildExercises: (COURSE_ID, chapters) => {
+            const CH = {
+                intro: chapters.find(c => c.orderIndex === 1)?.id!,
+                selectors: chapters.find(c => c.orderIndex === 2)?.id!,
+                colors: chapters.find(c => c.orderIndex === 3)?.id!,
+                typography: chapters.find(c => c.orderIndex === 4)?.id!,
+                boxModel: chapters.find(c => c.orderIndex === 5)?.id!,
+                spacing: chapters.find(c => c.orderIndex === 6)?.id!,
+                display: chapters.find(c => c.orderIndex === 7)?.id!,
+                positioning: chapters.find(c => c.orderIndex === 8)?.id!,
+                flexbox: chapters.find(c => c.orderIndex === 9)?.id!,
+                grid: chapters.find(c => c.orderIndex === 10)?.id!,
+                responsive: chapters.find(c => c.orderIndex === 11)?.id!,
+                animations: chapters.find(c => c.orderIndex === 12)?.id!,
+            };
 
-    const COURSE_ID = getCourseIdParam(req, DEFAULT_COURSE_ID);
+            // ─── Helper to build starter HTML ───
+            const html = (body: string, cssLink = true) =>
+                `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>CSS Exercise</title>${cssLink ? '\n  <link rel="stylesheet" href="/styles.css">' : ''}\n</head>\n<body>\n${body}\n</body>\n</html>`;
 
-    try {
-        const chapters = await db
-            .select()
-            .from(CourseChaptersTable)
-            .where(eq(CourseChaptersTable.courseId, COURSE_ID))
-            .orderBy(CourseChaptersTable.orderIndex);
-
-        if (chapters.length < 12) {
-            return NextResponse.json(
-                { error: `Found only ${chapters.length} chapters. Run seed-css-chapters first.` },
-                { status: 400 }
-            );
-        }
-
-        const CH = {
-            intro: chapters.find(c => c.orderIndex === 1)?.id!,
-            selectors: chapters.find(c => c.orderIndex === 2)?.id!,
-            colors: chapters.find(c => c.orderIndex === 3)?.id!,
-            typography: chapters.find(c => c.orderIndex === 4)?.id!,
-            boxModel: chapters.find(c => c.orderIndex === 5)?.id!,
-            spacing: chapters.find(c => c.orderIndex === 6)?.id!,
-            display: chapters.find(c => c.orderIndex === 7)?.id!,
-            positioning: chapters.find(c => c.orderIndex === 8)?.id!,
-            flexbox: chapters.find(c => c.orderIndex === 9)?.id!,
-            grid: chapters.find(c => c.orderIndex === 10)?.id!,
-            responsive: chapters.find(c => c.orderIndex === 11)?.id!,
-            animations: chapters.find(c => c.orderIndex === 12)?.id!,
-        };
-
-        // ─── Helper to build starter HTML ───
-        const html = (body: string, cssLink = true) =>
-            `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>CSS Exercise</title>${cssLink ? '\n  <link rel="stylesheet" href="/styles.css">' : ''}\n</head>\n<body>\n${body}\n</body>\n</html>`;
-
-        const DATA = [
+            return [
             // ═══════════════════════════════════════
             // Chapter 1: Introduction to CSS
             // ═══════════════════════════════════════
@@ -549,33 +534,7 @@ export async function GET(req: NextRequest) {
                 expectedOutput: null,
                 hintXpPenalty: 15,
             },
-        ];
-
-        let successCount = 0;
-        let errors: string[] = [];
-
-        for (const item of DATA) {
-            try {
-                await db.insert(ExerciseTable).values(item);
-                successCount++;
-            } catch (err: any) {
-                if (err.code === '23505') {
-                    console.log(`Skipped duplicate slug: ${item.slug}`);
-                } else {
-                    errors.push(`Failed on ${item.slug}: ${err.message}`);
-                }
-            }
-        }
-
-        return NextResponse.json({
-            message: "CSS exercises seed finished",
-            successCount,
-            totalAttempted: DATA.length,
-            errors: errors.length > 0 ? errors : undefined
-        });
-
-    } catch (error: any) {
-        console.error("Seed error:", error);
-        return NextResponse.json({ error: error.message, stack: error.stack }, { status: 500 });
-    }
+            ];
+        },
+    });
 }
