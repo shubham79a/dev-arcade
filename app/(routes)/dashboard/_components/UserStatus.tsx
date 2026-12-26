@@ -1,65 +1,91 @@
 "use client"
 
-import { UserDetailContext } from '@/context/UserDetailContext';
-import { useUser } from '@clerk/nextjs'
-import Image from 'next/image'
-import { useContext } from 'react';
+import { useUserDetail } from "@/context/UserDetailContext";
+import type { EnrolledCourseInfo } from "@/types/course";
+import { useAuth, useUser } from "@clerk/nextjs";
+import { BookOpen, CheckCircle2, Crown, Sparkles } from "lucide-react";
+import React, { useMemo } from "react";
 
-function UserStatus() {
-    const { user } = useUser();
+type Props = {
+  enrolledCourses: EnrolledCourseInfo[];
+};
 
-    const { userDetail, setUserDetail } = useContext(UserDetailContext)
+function UserStatus({ enrolledCourses }: Props) {
+  const { user } = useUser();
+  const { has } = useAuth();
+  const { userDetail } = useUserDetail();
 
-    return (
-        <div className='p-4 max-sm:p-3 border-4 rounded-2xl '>
-            <div className='flex gap-3 items-center'>
-                <Image src={'/alex_walk.gif'} alt='walking-user' width={70} height={70}
-                    className='max-sm:w-[50px] max-sm:h-[50px]'
-                />
-                <h2 className='font-game max-sm:text-base text-xl break-all min-w-0'>
-                    {user?.primaryEmailAddress?.emailAddress}
-                </h2>
-            </div>
-            <div className='grid grid-cols-2 max-md:grid-cols-1 gap-5'>
-                <div className='flex gap-3 items-center'>
-                    <Image src={'/star.png'} alt='star' width={35} height={35} />
-                    <div>
-                        <h2 className='text-3xl font-game'>{userDetail?.points}</h2>
-                        <h2 className='font-game text-xl text-gray-500'>Total Rewards</h2>
-                    </div>
-                </div>
+  const hasPremiumAccess = has?.({ plan: "unlimited" }) ?? false;
 
-                <div className='flex gap-3 items-center'>
-                    <Image src={'/badge.png'} alt='star' width={35} height={35} />
-                    <div>
-                        <h2 className='text-3xl font-game'>3</h2>
-                        <h2 className='font-game text-xl text-gray-500'>Badge</h2>
-                    </div>
-                </div>
+  const totalSolved = useMemo(
+    () => enrolledCourses.reduce((sum, c) => sum + c.completedExercises, 0),
+    [enrolledCourses]
+  );
 
-                <div className='flex gap-3 items-center'>
-                    <Image src={'/fire.png'} alt='star' width={35} height={35} />
-                    <div>
-                        <h2 className='text-3xl font-game'>20</h2>
-                        <h2 className='font-game text-xl text-gray-500'>Dairy streak</h2>
-                    </div>
-                </div>
+  const initials =
+    user?.firstName?.[0] ||
+    user?.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
+    "U";
 
-
-                {/* <div className='flex gap-3 items-center'>
-                    <Image src={'/star.png'} alt='star' width={35} height={35} />
-                    <div>
-                        <h2 className='text-3xl font-game'>20</h2>
-                        <h2 className='font-game text-xl text-gray-500'>Total Rewards</h2>
-                    </div>
-                </div> */}
-
-            </div>
-
-            {/* <div></div> */}
-
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+      <div className="flex items-center gap-3.5 border-b border-zinc-800/80 pb-4">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-amber-400/30 bg-amber-400/10 font-mono text-sm font-bold text-amber-300">
+          {initials}
         </div>
-    )
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-zinc-100">
+            {user?.fullName || user?.firstName || "Learner"}
+          </p>
+          <p className="truncate text-xs text-zinc-400">
+            {user?.primaryEmailAddress?.emailAddress}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-3">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+            <Sparkles className="size-3.5 text-amber-400" />
+            <span>Total XP</span>
+          </div>
+          <p className="mt-1 font-mono text-xl font-bold text-zinc-100">
+            {userDetail?.points ?? 0}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-3">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+            <CheckCircle2 className="size-3.5 text-emerald-400" />
+            <span>Solved</span>
+          </div>
+          <p className="mt-1 font-mono text-xl font-bold text-zinc-100">
+            {totalSolved}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-3">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+            <BookOpen className="size-3.5 text-sky-400" />
+            <span>Enrolled</span>
+          </div>
+          <p className="mt-1 font-mono text-xl font-bold text-zinc-100">
+            {enrolledCourses.length}
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/70 p-3">
+          <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+            <Crown className="size-3.5 text-amber-400" />
+            <span>Plan</span>
+          </div>
+          <p className="mt-1 font-mono text-xl font-bold text-zinc-100">
+            {hasPremiumAccess ? "Pro" : "Free"}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default UserStatus
+export default UserStatus;

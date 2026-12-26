@@ -1,243 +1,267 @@
 "use client"
 
-import React, { useEffect, useState } from 'react'
-import Image from 'next/image'
-import { Button } from '@/components/ui/button'
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
-    NavigationMenu,
-    NavigationMenuContent,
-    NavigationMenuItem,
-    NavigationMenuLink,
-    NavigationMenuList,
-    NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu"
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu";
 import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from "@/components/ui/sheet"
-import Link from 'next/link'
-import { UserButton, useUser } from '@clerk/nextjs'
-import { useParams, usePathname } from 'next/navigation'
-import axios from 'axios'
-import { Course } from '../(routes)/courses/_components/CourseList'
-import { Menu } from 'lucide-react'
-
-
-
-const courses = [
-    {
-        id: 1,
-        name: 'HTML',
-        desc: 'Learn the fundamentals of HTML and build the structure of modern web pages.',
-        path: '/course/1/detail'
-    },
-    {
-        id: 2,
-        name: 'CSS',
-        desc: 'Master CSS to style and design responsive, visually appealing web layouts.',
-        path: '/course/2/detail'
-    },
-    {
-        id: 3,
-        name: 'React',
-        desc: 'Build dynamic and interactive web applications using the React JavaScript library.',
-        path: '/course/3/detail'
-    },
-    {
-        id: 4,
-        name: 'React Advanced',
-        desc: 'Deep dive into advanced React concepts including hooks, state management, performance optimization, and architectural patterns.',
-        path: '/course/4/detail'
-    },
-    {
-        id: 5,
-        name: 'Python',
-        desc: 'Learn Python programming from basics to intermediate level, covering logic building, functions, and real-world applications.',
-        path: '/course/5/detail'
-    },
-    {
-        id: 6,
-        name: 'Python Advanced',
-        desc: 'Master advanced Python concepts such as OOP, modules, APIs, data processing, and automation.',
-        path: '/course/6/detail'
-    },
-    {
-        id: 7,
-        name: 'Generative AI',
-        desc: 'Explore prompt engineering, LLMs, embeddings, image generation, and build GenAI-powered applications.',
-        path: '/course/7/detail'
-    },
-    {
-        id: 8,
-        name: 'Machine Learning',
-        desc: 'Understand ML concepts, algorithms, data preprocessing, model training, evaluation, and deployment.',
-        path: '/course/8/detail'
-    },
-    {
-        id: 9,
-        name: 'JavaScript',
-        desc: 'Learn core JavaScript concepts, asynchronous programming, DOM manipulation, and modern ES6+ features.',
-        path: '/course/9/detail'
-    }
-];
-
-
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import Link from "next/link";
+import { UserButton, useUser } from "@clerk/nextjs";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Code2, Menu, Sparkles, Terminal } from "lucide-react";
+import { useCourses } from "@/context/CoursesContext";
+import { useUserDetail } from "@/context/UserDetailContext";
 
 function Header() {
-    const { user } = useUser();
+  const { user } = useUser();
+  const { userDetail } = useUserDetail();
+  const { courses } = useCourses();
+  const { courseId, exerciseslug } = useParams();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-    const path = usePathname();
-    const { exerciseslug } = useParams();
+  const formattedExerciseTitle = exerciseslug
+    ? exerciseslug.toString().replaceAll("-", " ")
+    : "";
 
-    const [allCourses, setAllCourses] = useState<Course[]>([]);
-    const [mobileOpen, setMobileOpen] = useState(false);
-
-    const GetCourses = async () => {
-        try {
-            const result = await axios.get('/api/course');
-            setAllCourses(result.data.result ?? []);
-        } catch (error: any) {
-            console.error('Failed to load courses', error?.response?.data ?? error);
-        }
-    }
-
-    useEffect(() => {
-        GetCourses();
-    }, []);
-
-    return (
-        <div className='p-4 max-w-7xl flex justify-between items-center w-full'>
-            <div className='flex gap-2 items-center'>
-                {/* mobile menu button */}
-                {
-                    !exerciseslug &&
-                    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                        <SheetTrigger asChild>
-                            <Button variant='ghost' size='icon' className='sm:hidden cursor-pointer'>
-                                <Menu className='w-6 h-6' />
-                            </Button>
-                        </SheetTrigger>
-                        <SheetContent side='left' className='w-[280px] bg-zinc-950 border-zinc-800'>
-                            <SheetHeader>
-                                <SheetTitle className='font-game text-2xl flex items-center gap-2'>
-                                    <Image src={'/angry.png'} alt='logo' width={30} height={30} />
-                                    DevArcade
-                                </SheetTitle>
-                            </SheetHeader>
-                            <nav className='flex flex-col gap-1 mt-6 px-2'>
-                                <h3 className='font-game text-lg text-gray-400 mb-2'>Courses</h3>
-                                {allCourses?.map((course, index) => (
-                                    <Link
-                                        key={index}
-                                        href={'/courses/' + course?.id}
-                                        onClick={() => setMobileOpen(false)}
-                                        className='p-3 hover:bg-zinc-800 rounded-xl cursor-pointer'
-                                    >
-                                        <h2 className='font-medium text-sm'>{course.title}</h2>
-                                    </Link>
-                                ))}
-
-                                <div className='border-t border-zinc-800 my-3' />
-
-                                {/* <Link href='/' onClick={() => setMobileOpen(false)}
-                                    className='p-3 hover:bg-zinc-800 rounded-xl font-game text-lg'>
-                                    Contest
-                                </Link> */}
-                                {/* <Link href='/' onClick={() => setMobileOpen(false)}
-                                    className='p-3 hover:bg-zinc-800 rounded-xl font-game text-lg'>
-                                    Projects
-                                </Link> */}
-                                <Link href='/pricing' onClick={() => setMobileOpen(false)}
-                                    className='p-3 hover:bg-zinc-800 rounded-xl font-game text-lg'>
-                                    Pricing
-                                </Link>
-                                <Link href='/contact-us' onClick={() => setMobileOpen(false)}
-                                    className='p-3 hover:bg-zinc-800 rounded-xl font-game text-lg'>
-                                    Contact Us
-                                </Link>
-                            </nav>
-                        </SheetContent>
-                    </Sheet>
-                }
-                <Link href="/" className='flex gap-2 items-center height-[28px]'>
-                    <Image src={'/angry.png'} alt="logo" width={40} height={40} />
-                    <h2 className='font-bold max-sm:hidden text-3xl font-game'>DevArcade</h2>
-                </Link>
-            </div>
-
-            {/* desktop navbar */}
-
-            {
-                !exerciseslug ?
-                    <NavigationMenu className='max-sm:hidden'>
-                        <NavigationMenuList className='gap-2'>
-                            <NavigationMenuItem>
-                                <NavigationMenuTrigger>Courses</NavigationMenuTrigger>
-                                <NavigationMenuContent>
-                                    <ul className='grid md:grid-cols-2 gap-2 sm:w-[400px] md:w-[500px] lg:w-[600px] p-2'>
-                                        {
-                                            allCourses?.map((course, index) => {
-                                                return (
-                                                    <Link key={index} href={'/courses/' + course?.id}>
-                                                        <li className='p-3 hover:bg-accent rounded-xl cursor-pointer'>
-                                                            <h2 className='font-medium'>{course.title}</h2>
-                                                            <p className='text-sm text-gray-500'>{course.desc}</p>
-                                                        </li>
-                                                    </Link>
-                                                )
-                                            })
-                                        }
-                                    </ul>
-                                </NavigationMenuContent>
-                            </NavigationMenuItem>
-                            {/* <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link href="/">Contest</Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem> */}
-                            {/* <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link href="/">Projects</Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem> */}
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link href="/pricing">Pricing</Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                            <NavigationMenuItem>
-                                <NavigationMenuLink asChild>
-                                    <Link href="/contact-us">Contact Us</Link>
-                                </NavigationMenuLink>
-                            </NavigationMenuItem>
-                        </NavigationMenuList>
-                    </NavigationMenu>
-                    :
-
-                    <h2 className='text-2xl font-game'>
-                        {exerciseslug?.toString().replaceAll("-", " ").toUpperCase()}
-                    </h2>
-
-            }
-
-            {/* signup */}
-            {
-                !user ?
-                    <Link href={'/sign-in'}>
-                        <Button className='font-game text-2xl' variant={'pixel'}>Signup</Button>
+  return (
+    <header className="sticky top-0 z-40 h-16 w-full border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
+        {/* Left: Mobile drawer + Brand / Back link */}
+        <div className="flex items-center gap-3">
+          {!exerciseslug && (
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden text-zinc-300 hover:text-white"
+                  aria-label="Open navigation menu"
+                >
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side="left"
+                className="w-[290px] border-zinc-800 bg-zinc-950 p-5"
+              >
+                <SheetHeader className="px-0 pb-4 border-b border-zinc-800">
+                  <SheetTitle className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-zinc-100">
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-amber-400/15 text-amber-400 ring-1 ring-amber-400/30">
+                      <Terminal className="size-4" />
+                    </span>
+                    DevArcade
+                  </SheetTitle>
+                </SheetHeader>
+                <nav className="mt-5 flex flex-col gap-1">
+                  {user && (
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-900"
+                    >
+                      Dashboard
                     </Link>
-                    : <div className='flex gap-4 items-center'>
-                        <Link href={'/dashboard'}>
-                            <Button className='font-game text-2xl cursor-pointer' variant={'pixel'}>Dashboard</Button>
-                        </Link>
-                        <UserButton />
-                    </div>
-            }
+                  )}
+                  <Link
+                    href="/courses"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-900"
+                  >
+                    All Courses
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-900"
+                  >
+                    Pricing
+                  </Link>
+                  <Link
+                    href="/contact-us"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-900"
+                  >
+                    Contact Us
+                  </Link>
+
+                  {courses.length > 0 && (
+                    <>
+                      <div className="my-3 border-t border-zinc-800" />
+                      <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                        Courses
+                      </p>
+                      <div className="flex max-h-[45vh] flex-col gap-0.5 overflow-y-auto">
+                        {courses.map((course) => (
+                          <Link
+                            key={course.id}
+                            href={`/courses/${course.id}`}
+                            onClick={() => setMobileOpen(false)}
+                            className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                          >
+                            <span className="truncate">{course.title}</span>
+                            {course.level && (
+                              <span className="ml-2 shrink-0 font-mono text-[11px] text-zinc-500">
+                                {course.level}
+                              </span>
+                            )}
+                          </Link>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </nav>
+              </SheetContent>
+            </Sheet>
+          )}
+
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-amber-400/15 text-amber-400 ring-1 ring-amber-400/30 transition-colors group-hover:bg-amber-400/25">
+              <Terminal className="size-4" />
+            </span>
+            <span className="text-lg font-bold tracking-tight text-zinc-100 max-sm:hidden">
+              DevArcade
+            </span>
+          </Link>
+
+          {exerciseslug && courseId && (
+            <Link
+              href={`/courses/${courseId}`}
+              className="ml-2 hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+            >
+              <ArrowLeft className="size-3.5" />
+              Back to Course
+            </Link>
+          )}
         </div>
-    )
+
+        {/* Center: Desktop Nav OR Active Exercise Title */}
+        {!exerciseslug ? (
+          <NavigationMenu className="hidden md:flex">
+            <NavigationMenuList className="gap-1">
+              <NavigationMenuItem>
+                <NavigationMenuTrigger className="bg-transparent text-sm text-zinc-300 hover:bg-zinc-900 hover:text-white">
+                  Courses
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <div className="w-[580px] p-3">
+                    <div className="mb-2.5 flex items-center justify-between border-b border-zinc-800/80 px-2 pb-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                        Learning Paths
+                      </span>
+                      <Link
+                        href="/courses"
+                        className="text-xs font-medium text-amber-400 transition-colors hover:text-amber-300"
+                      >
+                        Browse all courses →
+                      </Link>
+                    </div>
+                    <ul className="grid grid-cols-2 gap-1.5">
+                      {courses.map((course) => (
+                        <li key={course.id}>
+                          <NavigationMenuLink
+                            asChild
+                            className="flex-col items-stretch gap-1 rounded-lg p-3 transition-colors hover:bg-zinc-900"
+                          >
+                            <Link href={`/courses/${course.id}`}>
+                              <div className="flex w-full items-center justify-between gap-2">
+                                <span className="truncate text-sm font-medium text-zinc-100">
+                                  {course.title}
+                                </span>
+                                {course.level && (
+                                  <span className="shrink-0 rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+                                    {course.level}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="line-clamp-2 text-xs leading-relaxed text-zinc-400">
+                                {course.desc}
+                              </p>
+                            </Link>
+                          </NavigationMenuLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/pricing"
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white"
+                  >
+                    Pricing
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href="/contact-us"
+                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-white"
+                  >
+                    Contact
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
+        ) : (
+          <div className="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3.5 py-1 text-xs font-medium text-zinc-200 max-w-[45vw]">
+            <Code2 className="size-3.5 shrink-0 text-amber-400" />
+            <span className="truncate capitalize">{formattedExerciseTitle}</span>
+          </div>
+        )}
+
+        {/* Right: Auth + XP */}
+        {!user ? (
+          <div className="flex items-center gap-2.5">
+            <Link href="/sign-in">
+              <Button variant="ghost" size="sm" className="text-zinc-300 hover:text-white">
+                Sign in
+              </Button>
+            </Link>
+            <Link href="/sign-up">
+              <Button variant="brand" size="sm">
+                Get Started
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Link
+              href="/dashboard"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-2.5 py-1 font-mono text-xs font-medium text-amber-300 transition-colors hover:bg-amber-400/20"
+              title="Total XP earned"
+            >
+              <Sparkles className="size-3.5 text-amber-400" />
+              <span>{userDetail?.points ?? 0} XP</span>
+            </Link>
+            <Link href="/dashboard">
+              <Button variant="outline" size="sm" className="border-zinc-800 bg-zinc-900/70 hover:bg-zinc-800">
+                Dashboard
+              </Button>
+            </Link>
+            <UserButton />
+          </div>
+        )}
+      </div>
+    </header>
+  );
 }
 
-export default Header
+export default Header;

@@ -1,55 +1,70 @@
-import Image from 'next/image';
-import React from 'react'
+import { BookOpen, Code2, Crown, MessageSquare } from "lucide-react";
+import Link from "next/link";
+import React from "react";
 
-const ExplorMoreOptions = [
-    {
-        id: 1,
-        title: 'Quizz Pack',
-        desc: 'Practice what you learned with bite-sized code challenges.',
-        icon: '/tree.png'
-    },
-    {
-        id: 2,
-        title: 'Video Courses',
-        desc: 'Learn with structured video lessons taught step-by-step.',
-        icon: '/game.png'
-    },
-    {
-        id: 3,
-        title: 'Community Project',
-        desc: 'Build real-world apps by collaborating with the community.',
-        icon: '/growth.png'
-    },
-    {
-        id: 4,
-        title: 'Explore Apps',
-        desc: 'Explore prebuild app which you can try demo and build.',
-        icon: '/start-up.png'
-    }
+const EXPLORE_OPTIONS = [
+  {
+    id: 1,
+    title: "All Coding Tracks",
+    desc: "Browse HTML, CSS, JavaScript, React, and Python exercises.",
+    href: "/courses",
+    icon: Code2,
+  },
+  {
+    id: 2,
+    title: "Structured Curriculum",
+    desc: "Follow chapter-by-chapter tasks with instant hints and verification.",
+    href: "/courses",
+    icon: BookOpen,
+  },
+  {
+    id: 3,
+    title: "Pro Membership",
+    desc: "Unlock all advanced chapters and projects with Unlimited access.",
+    href: "/pricing",
+    icon: Crown,
+  },
+  {
+    id: 4,
+    title: "Support & Feedback",
+    desc: "Report an issue, request a course topic, or ask a question.",
+    href: "/contact-us",
+    icon: MessageSquare,
+  },
 ];
 
-
 function ExploreMore() {
-    return (
-        <div>
-            <h2 className='font-game max-sm:text-2xl text-3xl mb-2'>
-                Explore More
-            </h2>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-5 '>
-                {ExplorMoreOptions.map((option, index) => (
-                    <div key={index} className='flex gap-2 p-2 border rounded-xl'>
-                        <Image src={option.icon} alt={option.title} width={80} height={80}
-                            className='max-sm:w-[50px] max-sm:h-[50px]'
-                        />
-                        <div className=''>
-                            <h2 className='font-medium font-game max-sm:text-xl text-2xl'>{option.title}</h2>
-                            <p className='max-sm:text-sm'>{option.desc}</p>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    )
+  return (
+    <section>
+      <h2 className="mb-4 text-xl font-semibold tracking-tight text-zinc-100">
+        Quick Links
+      </h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {EXPLORE_OPTIONS.map((option) => {
+          const Icon = option.icon;
+          return (
+            <Link
+              key={option.id}
+              href={option.href}
+              className="group flex items-start gap-3.5 rounded-xl border border-zinc-800/90 bg-zinc-900/40 p-4 transition-colors hover:border-zinc-700 hover:bg-zinc-900"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-amber-400 transition-colors group-hover:border-amber-400/30">
+                <Icon className="size-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-100 group-hover:text-amber-300 transition-colors">
+                  {option.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  {option.desc}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
-export default ExploreMore
+export default ExploreMore;

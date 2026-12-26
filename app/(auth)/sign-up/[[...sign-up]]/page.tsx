@@ -1,9 +1,10 @@
-import { SignUp } from '@clerk/nextjs'
+import { SignUp } from "@clerk/nextjs";
+import AuthShell from "../../_components/AuthShell";
 
 export default function SignUpPage() {
   return (
-    <div className="min-h-screen grid w-full place-items-center px-4">
+    <AuthShell mode="sign-up">
       <SignUp />
-    </div>
-  )
+    </AuthShell>
+  );
 }

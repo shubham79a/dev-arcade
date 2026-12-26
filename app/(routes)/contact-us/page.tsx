@@ -1,220 +1,243 @@
-'use client'
+"use client"
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Mail, MapPin, MessageSquare, Send, Globe, Code2 } from 'lucide-react'
-import React, { useState } from 'react'
-import { toast } from 'sonner'
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Code2, Globe, Mail, MapPin, MessageSquare, Send } from "lucide-react";
+import React, { useState } from "react";
+import { toast } from "sonner";
 
 function ContactUs() {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
+  const [loading, setLoading] = useState(false);
 
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        subject: '',
-        message: ''
-    })
-    const [loading, setLoading] = useState(false)
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value })
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      toast.error("Please fill in all required fields");
+      return;
     }
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault()
+    setLoading(true);
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
-        if (!formData.name || !formData.email || !formData.message) {
-            toast.error('Please fill in all required fields')
-            return
-        }
+    toast.success("Thanks for reaching out! We'll get back to you soon.");
+    setFormData({ name: "", email: "", subject: "", message: "" });
+    setLoading(false);
+  };
 
-        setLoading(true)
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mb-10 text-center">
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-50 sm:text-4xl">
+          Contact <span className="text-amber-400">Support</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm text-zinc-400 sm:text-base">
+          Have a question about a course, bug report, or feedback? Send us a note and we&apos;ll
+          respond as soon as possible.
+        </p>
+      </div>
 
-        // Simulate submission
-        await new Promise(resolve => setTimeout(resolve, 1500))
-
-        toast.success('Message sent successfully! We\'ll get back to you soon.')
-        setFormData({ name: '', email: '', subject: '', message: '' })
-        setLoading(false)
-    }
-
-    return (
-        <div className='min-h-screen'>
-            {/* Header Section */}
-            <div className='flex flex-col items-center justify-center pt-14 pb-12 px-4'>
-                <h2 className='text-5xl md:text-6xl font-game text-center'>
-                    Contact <span className='text-yellow-400'>Us</span>
-                </h2>
-                <p className='font-game text-xl md:text-2xl text-gray-400 mt-4 text-center max-w-2xl'>
-                    Have a question, feedback, or just want to say hi? We'd love to hear from you!
-                </p>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+        {/* Contact Form */}
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 sm:p-8 lg:col-span-3">
+          <h2 className="text-xl font-semibold text-zinc-100">Send a Message</h2>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="mb-1.5 block text-sm font-medium text-zinc-300"
+                >
+                  Name <span className="text-red-400">*</span>
+                </label>
+                <Input
+                  id="contact-name"
+                  name="name"
+                  placeholder="Your name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="h-10 border-zinc-800 bg-zinc-950 text-sm focus-visible:border-amber-400"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="contact-email"
+                  className="mb-1.5 block text-sm font-medium text-zinc-300"
+                >
+                  Email <span className="text-red-400">*</span>
+                </label>
+                <Input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="h-10 border-zinc-800 bg-zinc-950 text-sm focus-visible:border-amber-400"
+                />
+              </div>
             </div>
 
-            {/* Content */}
-            <div className='grid grid-cols-1 lg:grid-cols-5 gap-8 px-6 md:px-16 lg:px-32 pb-20'>
-
-                {/* Contact Form */}
-                <div className='lg:col-span-3 border-4 rounded-2xl p-8 max-sm:p-4'>
-                    <h3 className='font-game text-3xl mb-6'>Send a Message</h3>
-                    <form onSubmit={handleSubmit} className='space-y-5'>
-                        <div className='grid grid-cols-1 md:grid-cols-2 gap-5'>
-                            <div>
-                                <label className='font-game text-lg text-gray-300 mb-2 block'>
-                                    Name <span className='text-red-500'>*</span>
-                                </label>
-                                <Input
-                                    name='name'
-                                    placeholder='Your Name'
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    className='bg-zinc-900 border-2 border-zinc-700 rounded-xl h-12 font-game text-lg
-                                    focus:border-yellow-400 transition-colors'
-                                />
-                            </div>
-                            <div>
-                                <label className='font-game text-lg text-gray-300 mb-2 block'>
-                                    Email <span className='text-red-500'>*</span>
-                                </label>
-                                <Input
-                                    name='email'
-                                    type='email'
-                                    placeholder='your@email.com'
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    className='bg-zinc-900 border-2 border-zinc-700 rounded-xl h-12 font-game text-lg
-                                    focus:border-yellow-400 transition-colors'
-                                />
-                            </div>
-                        </div>
-
-                        <div>
-                            <label className='font-game text-lg text-gray-300 mb-2 block'>
-                                Subject
-                            </label>
-                            <Input
-                                name='subject'
-                                placeholder='What is this about?'
-                                value={formData.subject}
-                                onChange={handleChange}
-                                className='bg-zinc-900 border-2 border-zinc-700 rounded-xl h-12 font-game text-lg
-                                focus:border-yellow-400 transition-colors'
-                            />
-                        </div>
-
-                        <div>
-                            <label className='font-game text-lg text-gray-300 mb-2 block'>
-                                Message <span className='text-red-500'>*</span>
-                            </label>
-                            <Textarea
-                                name='message'
-                                placeholder='Write your message here...'
-                                value={formData.message}
-                                onChange={handleChange}
-                                rows={6}
-                                className='bg-zinc-900 border-2 border-zinc-700 rounded-xl font-game text-lg
-                                focus:border-yellow-400 transition-colors resize-none'
-                            />
-                        </div>
-
-                        <Button
-                            type='submit'
-                            variant={'pixel'}
-                            size={'lg'}
-                            className='font-game text-2xl cursor-pointer w-full md:w-auto'
-                            disabled={loading}
-                        >
-                            {loading ? 'Sending...' : (
-                                <span className='flex items-center gap-2'>
-                                    <Send className='w-5 h-5' /> Send Message
-                                </span>
-                            )}
-                        </Button>
-                    </form>
-                </div>
-
-                {/* Sidebar Info */}
-                <div className='lg:col-span-2 space-y-6'>
-
-                    {/* Contact Info Card */}
-                    <div className='border-4 rounded-2xl p-6 max-sm:p-4'>
-                        <h3 className='font-game text-3xl mb-5'>Get in Touch</h3>
-
-                        <div className='space-y-5'>
-                            <div className='flex items-start gap-4'>
-                                <div className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center shrink-0'>
-                                    <Mail className='w-5 h-5 text-yellow-400' />
-                                </div>
-                                <div>
-                                    <h4 className='font-game text-xl'>Email</h4>
-                                    <p className='text-gray-400 font-game text-lg'>support@devarcade.com</p>
-                                </div>
-                            </div>
-
-                            <div className='flex items-start gap-4'>
-                                <div className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center shrink-0'>
-                                    <MessageSquare className='w-5 h-5 text-yellow-400' />
-                                </div>
-                                <div>
-                                    <h4 className='font-game text-xl'>Community</h4>
-                                    <p className='text-gray-400 font-game text-lg'>Join our Discord server</p>
-                                </div>
-                            </div>
-
-                            <div className='flex items-start gap-4'>
-                                <div className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center shrink-0'>
-                                    <MapPin className='w-5 h-5 text-yellow-400' />
-                                </div>
-                                <div>
-                                    <h4 className='font-game text-xl'>Location</h4>
-                                    <p className='text-gray-400 font-game text-lg'>Remote — Worldwide</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Social Links Card */}
-                    <div className='border-4 rounded-2xl p-6 max-sm:p-4'>
-                        <h3 className='font-game text-3xl mb-5'>Follow Us</h3>
-                        <div className='flex gap-4'>
-                            <a href='#' className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center
-                                hover:bg-yellow-400 hover:text-black transition-colors cursor-pointer'>
-                                <Code2 className='w-5 h-5' />
-                            </a>
-                            <a href='#' className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center
-                                hover:bg-yellow-400 hover:text-black transition-colors cursor-pointer'>
-                                <Globe className='w-5 h-5' />
-                            </a>
-                            <a href='#' className='w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center
-                                hover:bg-yellow-400 hover:text-black transition-colors cursor-pointer'>
-                                <MessageSquare className='w-5 h-5' />
-                            </a>
-                        </div>
-                    </div>
-
-                    {/* FAQ Teaser */}
-                    <div className='border-4 rounded-2xl p-6 bg-zinc-900 max-sm:p-4'>
-                        <h3 className='font-game text-2xl mb-3'>Quick Answers</h3>
-                        <div className='space-y-4'>
-                            <div>
-                                <h4 className='font-game text-lg text-yellow-400'>How do I enroll in a course?</h4>
-                                <p className='text-gray-400 text-sm font-game'>Sign up, browse courses, and click "Enroll" — it's that simple!</p>
-                            </div>
-                            <div>
-                                <h4 className='font-game text-lg text-yellow-400'>Is there a free plan?</h4>
-                                <p className='text-gray-400 text-sm font-game'>Yes! The first 2 chapters of every course are free for enrolled users.</p>
-                            </div>
-                            <div>
-                                <h4 className='font-game text-lg text-yellow-400'>How do I upgrade to Pro?</h4>
-                                <p className='text-gray-400 text-sm font-game'>Head to the Pricing page and pick the plan that suits you.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
+            <div>
+              <label
+                htmlFor="contact-subject"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Subject
+              </label>
+              <Input
+                id="contact-subject"
+                name="subject"
+                placeholder="What is this about?"
+                value={formData.subject}
+                onChange={handleChange}
+                className="h-10 border-zinc-800 bg-zinc-950 text-sm focus-visible:border-amber-400"
+              />
             </div>
+
+            <div>
+              <label
+                htmlFor="contact-message"
+                className="mb-1.5 block text-sm font-medium text-zinc-300"
+              >
+                Message <span className="text-red-400">*</span>
+              </label>
+              <Textarea
+                id="contact-message"
+                name="message"
+                placeholder="Write your message here..."
+                value={formData.message}
+                onChange={handleChange}
+                rows={5}
+                className="resize-none border-zinc-800 bg-zinc-950 text-sm focus-visible:border-amber-400"
+              />
+            </div>
+
+            <Button type="submit" variant="brand" size="lg" disabled={loading}>
+              {loading ? (
+                "Sending..."
+              ) : (
+                <span className="inline-flex items-center gap-2">
+                  <Send className="size-4" />
+                  Send Message
+                </span>
+              )}
+            </Button>
+          </form>
         </div>
-    )
+
+        {/* Sidebar Info */}
+        <div className="space-y-6 lg:col-span-2">
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+            <h2 className="text-lg font-semibold text-zinc-100">Get in Touch</h2>
+            <div className="mt-5 space-y-4">
+              <div className="flex items-start gap-3.5">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-amber-400">
+                  <Mail className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-zinc-200">Email</h3>
+                  <a
+                    href="mailto:support@devarcade.com"
+                    className="text-sm text-zinc-400 hover:text-zinc-200"
+                  >
+                    support@devarcade.com
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-amber-400">
+                  <MessageSquare className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-zinc-200">Community</h3>
+                  <p className="text-sm text-zinc-400">Peer help &amp; coding discussions</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3.5">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-amber-400">
+                  <MapPin className="size-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-zinc-200">Availability</h3>
+                  <p className="text-sm text-zinc-400">Remote — Worldwide</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-zinc-800 pt-5">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                Developer Links
+              </p>
+              <div className="flex gap-2.5">
+                <a
+                  href="https://github.com/shubham79a"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="GitHub"
+                  className="flex size-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+                >
+                  <Code2 className="size-4" />
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/shubham-kumar-894799290"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="LinkedIn"
+                  className="flex size-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+                >
+                  <Globe className="size-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+            <h2 className="text-lg font-semibold text-zinc-100">Quick Answers</h2>
+            <div className="mt-4 space-y-4">
+              <div>
+                <h3 className="text-sm font-medium text-amber-400">
+                  How do I enroll in a course?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  Sign up, open any course, and click &ldquo;Enroll Now&rdquo; to start solving
+                  exercises right away.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-amber-400">Is there a free plan?</h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  Yes — the first 2 chapters of every course are completely free for enrolled
+                  users.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-amber-400">How do I upgrade to Pro?</h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                  Visit the Pricing page to subscribe to the Unlimited plan and unlock all chapters.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default ContactUs
+export default ContactUs;

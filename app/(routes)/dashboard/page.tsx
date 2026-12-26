@@ -1,39 +1,55 @@
-import EnrolledCourses from '@/app/(routes)/dashboard/_components/EnrolledCourses'
-import ExploreMore from '@/app/(routes)/dashboard/_components/ExploreMore'
-import InviteFriend from '@/app/(routes)/dashboard/_components/InviteFriend'
-import UpgradeToPro from '@/app/(routes)/dashboard/_components/UpgradeToPro'
-import UserStatus from '@/app/(routes)/dashboard/_components/UserStatus'
-import WelcomeBanner from '@/app/(routes)/dashboard/_components/WelcomeBanner'
-import React from 'react'
-import ExploreMoreCourses from './_components/ExploreMoreCourses'
+"use client"
+
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import type { EnrolledCourseInfo } from "@/types/course";
+import EnrolledCourses from "./_components/EnrolledCourses";
+import ExploreMore from "./_components/ExploreMore";
+import InviteFriend from "./_components/InviteFriend";
+import UpgradeToPro from "./_components/UpgradeToPro";
+import UserStatus from "./_components/UserStatus";
+import WelcomeBanner from "./_components/WelcomeBanner";
+import ExploreMoreCourses from "./_components/ExploreMoreCourses";
 
 function Dashboard() {
-    return (
-        <div className='p-4 md:px-20 lg:px-36 xl:px-48'>
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-7'>
-                {/* Welcome Banner - always first */}
-                <div className='md:col-span-2'>
-                    <WelcomeBanner />
-                </div>
+  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseInfo[]>([]);
+  const [loading, setLoading] = useState(true);
 
-                {/* Sidebar - appears after banner on mobile, right column on desktop */}
-                <div className='md:col-span-1 md:row-span-2'>
-                    <UserStatus />
-                    <UpgradeToPro />
-                </div>
+  useEffect(() => {
+    const fetchEnrolledCourses = async () => {
+      setLoading(true);
+      try {
+        const result = await axios.get<EnrolledCourseInfo[]>("/api/course?courseid=enrolled");
+        setEnrolledCourses(result.data ?? []);
+      } catch {
+        setEnrolledCourses([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchEnrolledCourses();
+  }, []);
 
-                {/* Rest of main content */}
-                <div className='md:col-span-2'>
-                    <EnrolledCourses />
-                    <ExploreMoreCourses />
-                    <ExploreMore />
-                    <InviteFriend />
-                </div>
-            </div>
-
-
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-3">
+        {/* Main Column */}
+        <div className="space-y-8 lg:col-span-2">
+          <WelcomeBanner />
+          <EnrolledCourses courses={enrolledCourses} loading={loading} />
+          <ExploreMoreCourses />
+          <ExploreMore />
         </div>
-    )
+
+        {/* Sidebar */}
+        <div className="space-y-6 lg:col-span-1">
+          <UserStatus enrolledCourses={enrolledCourses} />
+          <UpgradeToPro />
+          <InviteFriend />
+        </div>
+      </div>
+    </div>
+  );
 }
 
-export default Dashboard
+export default Dashboard;
