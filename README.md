@@ -1,173 +1,123 @@
 # DevArcade – Coding Interview Preparation Platform
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge&logo=vercel)](YOUR_LIVE_LINK)
-[![Next.js](https://img.shields.io/badge/Frontend-Next.js-black?style=for-the-badge&logo=next.js)]()
+[![Live Demo](https://img.shields.io/badge/Live-Demo-blue?style=for-the-badge&logo=vercel)](https://interview-os-three.vercel.app/)
+[![Next.js](https://img.shields.io/badge/Frontend-Next.js%2016-black?style=for-the-badge&logo=next.js)]()
 [![TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6?style=for-the-badge&logo=typescript)]()
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791?style=for-the-badge&logo=postgresql)]()
+[![PostgreSQL](https://img.shields.io/badge/Database-Neon%20PostgreSQL-336791?style=for-the-badge&logo=postgresql)]()
 
-DevArcade is a full-stack coding interview preparation platform that combines structured learning paths, interactive coding exercises, and personalized progress tracking. The platform enables learners to move seamlessly from theory to hands-on coding practice through an integrated learning experience.
+DevArcade is a full-stack coding and interview preparation platform that combines structured learning paths, dual-engine interactive code execution, automated output verification, and personalized XP progress tracking.
 
----
-
-# Why DevArcade?
-
-Most learning platforms focus only on video content, while coding platforms focus only on solving problems.
-
-**DevArcade bridges this gap** by combining structured learning, interactive coding exercises, premium learning resources, and progress tracking into a single platform designed for interview preparation.
+**Live App:** https://interview-os-three.vercel.app/
 
 ---
 
-# Features
+## Why DevArcade?
 
-## Authentication & User Management
+Most learning platforms focus only on passive video content, while coding platforms focus only on standalone problem lists.
 
-- Secure authentication using Clerk
-- User onboarding and profile management
-- Protected routes
-- Subscription management
+**DevArcade bridges this gap** by combining structured chapter-by-chapter curriculum, hands-on browser & sandboxed code execution, hint XP penalties, and progress tracking into a unified developer workspace.
 
 ---
 
-## Learning Platform
+## Features
 
-- Browse structured learning paths
-- Enroll in courses
-- Free preview chapters
-- Premium course unlocking
-- Chapter-wise learning progression
+### Authentication & Access Control
+- Secure authentication and session handling with Clerk
+- Automatic user provisioning on sign-in
+- Protected learning, dashboard, and execution routes via Clerk middleware
+- Role-restricted admin seed endpoints (`ADMIN_EMAILS`)
 
----
+### Learning Platform
+- Browse and filter structured learning paths by keyword and difficulty
+- Free enrollment with idempotent database tracking
+- Freemium chapter gating: Chapters 1–2 are free; Chapters 3+ require Pro (`unlimited` plan) via Clerk Billing
 
-## Interactive Coding Workspace
+### Dual-Engine Interactive Workspace
+- **Web Track (HTML / CSS / JavaScript / React):** Runs directly inside the browser via **Sandpack** (`iframe` preview, sub-100ms feedback, zero server compute)
+- **Compiled / Scripted Track (Python / C++ / Java):** Uses **CodeMirror 6** syntax extensions paired with a custom terminal panel executing remotely on **Judge0 CE** inside isolated Linux sandboxes
+- Automated server-side verification using regex rules (including PCRE inline flags) or normalized Judge0 `stdout` comparison
+- Integrated hints with configurable `hintXpPenalty` deductions
 
-- Browser-based coding environment
-- CodeMirror editor
-- Sandpack-powered code execution
-- Exercise descriptions
-- Integrated hints
-- Sample inputs and expected outputs
-
----
-
-## Progress Tracking
-
-Track learning progress through:
-
-- Enrolled courses
-- Completed exercises
-- XP progression
-- Course-wise statistics
-- Personalized dashboard
+### Progress Tracking
+- Real-time XP tracking synced across header, course status, and dashboard
+- Batch-aggregated course progress cards (eliminating N+1 queries)
+- Atomic SQL counter updates and duplicate-submission protection via PostgreSQL composite unique indexes
 
 ---
 
-## Premium Features
-
-- Pro subscription
-- Premium course access
-- Clerk Billing integration
-- Subscription management
-
----
-
-# Tech Stack
+## Tech Stack
 
 | Category | Technologies |
-|-----------|--------------|
-| Frontend | Next.js, React, TypeScript, Tailwind CSS |
-| Backend | Next.js Server Actions, API Routes |
-| Database | PostgreSQL, Drizzle ORM |
-| Authentication | Clerk |
-| Billing | Clerk Billing |
-| Code Editor | CodeMirror |
-| Code Execution | Sandpack |
+|---|---|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4 |
+| Backend | Next.js Route Handlers (`app/api/**`) |
+| Database | Neon Serverless PostgreSQL, Drizzle ORM (`neon-http`) |
+| Authentication & Billing | Clerk (`@clerk/nextjs`) |
+| Code Editor | CodeMirror 6 + Sandpack (`@codesandbox/sandpack-react`) |
+| Web Execution | Sandpack (in-browser iframe) |
+| Multi-Language Execution | Judge0 CE API (Python, C++, Java) |
 | Deployment | Vercel |
 
 ---
 
-# System Architecture
+## System Architecture
 
 ```text
-                        User
-                          │
-                          ▼
-                  Next.js Frontend
-                          │
-          Server Actions / API Routes
-                          │
-          ┌───────────────┼───────────────┐
-          ▼               ▼               ▼
-       Clerk         PostgreSQL      Sandpack
- Authentication       (Drizzle)    Code Execution
+                             User Browser
+                                  │
+                                  ▼
+                    Next.js 16 App Router Frontend
+                                  │
+              ┌───────────────────┴───────────────────┐
+              ▼                                       ▼
+   Web Lessons (HTML/CSS/JS/React)         Backend Languages (Python/C++/Java)
+              │                                       │
+              ▼                                       ▼
+     Sandpack Client Sandbox                 Next.js API Routes (/api/execute, /api/exercise/complete)
+     (Browser iframe, <100ms)                         │
+                                                      ▼
+                                                Judge0 CE API
+                                            (Isolated Linux Sandbox)
+                                                      │
+                                                      ▼
+                                         Neon PostgreSQL + Drizzle ORM
+                                       (Atomic XP & Completion Records)
 ```
 
 ---
 
-# User Flow
+## Folder Structure
 
 ```text
-Sign Up / Login
-        │
-        ▼
-Browse Courses
-        │
-        ▼
-Enroll
-        │
-        ▼
-Learn Chapter
-        │
-        ▼
-Practice Exercise
-        │
-        ▼
-Run Code
-        │
-        ▼
-Mark Completed
-        │
-        ▼
-XP Updated
-        │
-        ▼
-Dashboard Progress
+app/            Next.js App Router pages, layouts, and API route handlers
+components/     Reusable UI primitives (shadcn/ui + Tailwind)
+config/         Database connection (Neon), Drizzle schema, and language registry
+context/        React contexts for user profile/XP and course catalog caching
+lib/            Shared utilities (Judge0 client, admin/premium guards, seed helpers, validation)
+types/          Shared TypeScript domain types
+public/         Static assets
 ```
 
 ---
 
-# Folder Structure
+## Local Setup
 
-```text
-app/
-components/
-actions/
-lib/
-hooks/
-drizzle/
-public/
-```
-
----
-
-# Local Setup
-
-### Clone Repository
+### 1. Clone Repository
 
 ```bash
-git clone https://github.com/shubham79a/dev-arcade.git
-
-cd dev-arcade
+git clone https://github.com/shubham79a/interview-os.git
+cd interview-os
 ```
 
-### Install Dependencies
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### Configure Environment Variables
+### 3. Configure Environment Variables
 
-Create a `.env` file.
+Create a `.env` file:
 
 ```env
 DATABASE_URL=
@@ -175,71 +125,52 @@ DATABASE_URL=
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
 CLERK_SECRET_KEY=
 
-CLERK_WEBHOOK_SECRET=
+NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
+NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
+NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/
+NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/
 
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=
-NEXT_PUBLIC_CLERK_SIGN_UP_URL=
+JUDGE0_API_URL=https://ce.judge0.com
+# Optional if using RapidAPI-hosted Judge0:
+# JUDGE0_API_KEY=
+# JUDGE0_API_HOST=
+
+# Comma-separated emails allowed to trigger /api/admin/seed-* routes
+ADMIN_EMAILS=
 ```
 
-### Start Development Server
+### 4. Push Schema & Start Development Server
 
 ```bash
+npx drizzle-kit push
 npm run dev
 ```
 
 ---
 
-# Engineering Highlights
+## Engineering Highlights
 
-- Built using the Next.js App Router architecture.
-- Designed modular server actions for scalable backend logic.
-- Integrated Clerk for authentication, subscription management, and protected routes.
-- Implemented XP-based learning progression with personalized dashboards.
-- Developed an interactive browser-based coding workspace using CodeMirror and Sandpack.
-- Structured PostgreSQL database using Drizzle ORM.
+- **Dual-Backend Execution Split:** In-browser execution via Sandpack for web tracks and server-side Judge0 execution for Python/C++/Java.
+- **Server-Side Security & Anti-Tampering:** Canonical XP, hint penalties, enrollment checks, and Pro chapter gating are enforced on the server; duplicate completions are blocked via composite unique indexes and atomic `db.batch()` increments.
+- **Zero N+1 Dashboard Aggregation:** Enrolled course progress fetches courses, exercises, and completions in parallel via Drizzle `inArray()`.
+- **Normalized Relational Schema:** Foreign keys and typed columns across `users`, `courses`, `courseChapters`, `exercise`, `enrollCourse`, and `completeExercise`.
 
 ---
 
-# Roadmap
+## Roadmap
 
-- [ ] Judge0 integration for multi-language code execution
-- [ ] Automatic solution evaluation using hidden test cases
-- [ ] Submission history
-- [ ] Enhanced learning analytics
-
----
-
-# Screenshots
-
-> Add screenshots or GIFs demonstrating:
->
-> - Landing Page
-> - Course Details
-> - Coding Workspace
-> - Dashboard
-> - Premium Subscription
+- [x] Judge0 integration for multi-language code execution
+- [x] Automated solution evaluation using regex and normalized stdout matching
+- [x] Server-side Pro chapter gating and hint XP penalties
+- [ ] Submission history & code persistence per exercise
+- [ ] Interactive custom `stdin` input panel in the console
+- [ ] Timed contests & live leaderboard
 
 ---
 
-# Lessons Learned
-
-While building DevArcade, I gained hands-on experience with:
-
-- Designing a modular full-stack application using Next.js App Router
-- Managing authentication and subscription workflows with Clerk
-- Building interactive coding interfaces with CodeMirror and Sandpack
-- Structuring relational data models using PostgreSQL and Drizzle ORM
-- Designing scalable server actions and reusable UI components
-
----
-
-# Author
+## Author
 
 **Shubham Kumar**
 
 - GitHub: https://github.com/shubham79a
 - LinkedIn: https://www.linkedin.com/in/shubham-kumar-894799290
-
----
-
-If you found this project interesting, consider ⭐ starring the repository.
