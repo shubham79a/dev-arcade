@@ -1,11 +1,14 @@
 "use client"
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSandpack } from "@codesandbox/sandpack-react";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Cpu,
   Loader2,
@@ -17,6 +20,7 @@ import {
 
 type Props = {
   languageId: number;
+  defaultStdin?: string;
 };
 
 type ExecutionStatus = {
@@ -42,8 +46,10 @@ const getStatusBadgeStyle = (statusId?: number) => {
   return "border-rose-500/30 bg-rose-500/10 text-rose-400";
 };
 
-function ConsoleOutput({ languageId }: Props) {
+function ConsoleOutput({ languageId, defaultStdin = "" }: Props) {
   const { sandpack } = useSandpack();
+  const [stdin, setStdin] = useState(defaultStdin);
+  const [showStdin, setShowStdin] = useState(Boolean(defaultStdin));
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
   const [compileOutput, setCompileOutput] = useState("");
@@ -53,6 +59,11 @@ function ConsoleOutput({ languageId }: Props) {
     memory: number | null;
     status: ExecutionStatus | null;
   }>({ time: null, memory: null, status: null });
+
+  useEffect(() => {
+    setStdin(defaultStdin);
+    if (defaultStdin) setShowStdin(true);
+  }, [defaultStdin]);
 
   const handleRun = async () => {
     const activeFile = sandpack.activeFile;
@@ -73,7 +84,7 @@ function ConsoleOutput({ languageId }: Props) {
       const result = await axios.post<ExecuteResponse>("/api/execute", {
         code,
         languageId,
-        stdin: "",
+        stdin,
       });
 
       const data = result.data;
@@ -104,17 +115,40 @@ function ConsoleOutput({ languageId }: Props) {
   };
 
   const hasContent = Boolean(output || error || compileOutput || isRunning);
+  const hasStdin = stdin.length > 0;
 
   return (
-    <div className="flex h-full flex-col bg-[#011627] font-mono text-sm text-slate-200">
+    <div className="flex h-full w-full min-w-0 flex-col overflow-hidden bg-[#011627] font-mono text-sm text-slate-200">
       {/* Terminal Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 bg-[#011627] px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-[#011627] px-4 py-2.5">
         <div className="flex items-center gap-2">
           <Terminal className="size-3.5 text-teal-300" />
           <span className="text-xs font-semibold text-teal-300">Console Output</span>
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => setShowStdin((prev) => !prev)}
+            className={`border ${
+              showStdin || hasStdin
+                ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20"
+                : "border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900 hover:text-white"
+            }`}
+          >
+            {showStdin ? (
+              <ChevronDown className="mr-1 size-3" />
+            ) : (
+              <ChevronRight className="mr-1 size-3" />
+            )}
+            stdin
+            {hasStdin && (
+              <span className="ml-1.5 size-1.5 rounded-full bg-cyan-400" />
+            )}
+          </Button>
+
           <Button
             type="button"
             variant="ghost"
@@ -148,8 +182,36 @@ function ConsoleOutput({ languageId }: Props) {
         </div>
       </div>
 
+      {/* Collapsible Custom Stdin Panel */}
+      {showStdin && (
+        <div className="border-b border-slate-800 bg-[#01111e] px-4 py-3">
+          <div className="mb-1.5 flex items-center justify-between text-[11px]">
+            <label htmlFor="console-stdin" className="font-medium text-slate-400">
+              Standard Input (stdin)
+            </label>
+            {hasStdin && (
+              <button
+                type="button"
+                onClick={() => setStdin("")}
+                className="text-slate-500 hover:text-slate-300"
+              >
+                Clear input
+              </button>
+            )}
+          </div>
+          <Textarea
+            id="console-stdin"
+            value={stdin}
+            onChange={(e) => setStdin(e.target.value)}
+            rows={3}
+            placeholder="Enter custom input passed to stdin (e.g. lines read by input() / cin / Scanner)..."
+            className="min-h-[68px] resize-y border-slate-800 bg-[#011627] font-mono text-xs text-slate-200 placeholder:text-slate-600 focus-visible:border-cyan-400"
+          />
+        </div>
+      )}
+
       {/* Output Area */}
-      <div className="flex-1 overflow-auto p-4 text-[13px] leading-relaxed whitespace-pre-wrap break-words">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 text-[13px] leading-relaxed">
         {!hasContent && (
           <p className="text-xs italic text-slate-500">
             Click &ldquo;Run Code&rdquo; to execute your program and view stdout/stderr here.
@@ -166,24 +228,32 @@ function ConsoleOutput({ languageId }: Props) {
         {compileOutput && (
           <div className="mb-3 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3">
             <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-              <AlertTriangle className="size-3.5" />
+              <AlertTriangle className="size-3.5 shrink-0" />
               <span>Compilation Output</span>
             </div>
-            <pre className="m-0 text-xs text-amber-200">{compileOutput}</pre>
+            <pre className="m-0 whitespace-pre-wrap break-words font-mono text-xs text-amber-200">
+              {compileOutput}
+            </pre>
           </div>
         )}
 
         {error && (
           <div className="mb-3 rounded-lg border border-rose-500/25 bg-rose-500/10 p-3">
             <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-rose-400">
-              <XCircle className="size-3.5" />
+              <XCircle className="size-3.5 shrink-0" />
               <span>Error</span>
             </div>
-            <pre className="m-0 text-xs text-rose-300">{error}</pre>
+            <pre className="m-0 whitespace-pre-wrap break-words font-mono text-xs text-rose-300">
+              {error}
+            </pre>
           </div>
         )}
 
-        {output && <pre className="m-0 text-[13px] text-slate-100">{output}</pre>}
+        {output && (
+          <pre className="m-0 whitespace-pre-wrap break-words font-mono text-[13px] text-slate-100">
+            {output}
+          </pre>
+        )}
       </div>
 
       {/* Execution Status Bar */}

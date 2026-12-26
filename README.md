@@ -163,7 +163,8 @@ npm run dev
 - [x] Automated solution evaluation using regex and normalized stdout matching
 - [x] Server-side Pro chapter gating and hint XP penalties
 - [ ] Submission history & code persistence per exercise
-- [ ] Interactive custom `stdin` input panel in the console
+- [x] Interactive custom `stdin` input panel in the console
+- [ ] Real contact form delivery (persist inquiries in DB or send email via Resend)
 - [ ] Timed contests & live leaderboard
 
 ---
