@@ -1,18 +1,17 @@
 import { db } from "@/config/db";
 import { CourseTable, EnrolledCourseTable } from "@/config/schema";
+import { getAuthenticatedEmail } from "@/lib/auth";
 import { parseJsonBody, parsePositiveInt } from "@/lib/validation";
-import { currentUser } from "@clerk/nextjs/server";
 import { and, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
     try {
-        const [user, body] = await Promise.all([
-            currentUser(),
+        const [email, body] = await Promise.all([
+            getAuthenticatedEmail(),
             parseJsonBody<{ courseId?: unknown }>(req),
         ]);
 
-        const email = user?.primaryEmailAddress?.emailAddress;
         if (!email) {
             return NextResponse.json(
                 { error: "User not authenticated" },

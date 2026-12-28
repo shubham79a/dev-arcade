@@ -7,16 +7,15 @@ import {
     ExerciseTable,
 } from "@/config/schema";
 import { FREE_CHAPTERS, PRO_PLAN } from "@/lib/premium";
+import { getAuthenticatedContext } from "@/lib/auth";
 import { parseJsonBody, parsePositiveInt } from "@/lib/validation";
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { and, asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
     try {
-        const [user, authState, body] = await Promise.all([
-            currentUser(),
-            auth(),
+        const [{ email, has }, body] = await Promise.all([
+            getAuthenticatedContext(),
             parseJsonBody<{
                 courseId?: unknown;
                 chapterId?: unknown;
@@ -24,7 +23,6 @@ export async function POST(req: NextRequest) {
             }>(req),
         ]);
 
-        const email = user?.primaryEmailAddress?.emailAddress;
         if (!email) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
@@ -125,7 +123,7 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const hasPro = authState.has({ plan: PRO_PLAN });
+        const hasPro = has({ plan: PRO_PLAN });
         if (!hasPro) {
             const earlierCount = allChapters.filter(
                 (ch) => ch.orderIndex < targetChapter.orderIndex

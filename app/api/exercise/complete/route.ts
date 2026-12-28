@@ -9,8 +9,8 @@ import {
 } from "@/config/schema";
 import { JUDGE0_ACCEPTED, Judge0Error, runOnJudge0 } from "@/lib/judge0";
 import { canAccessChapter } from "@/lib/premium";
+import { getAuthenticatedEmail } from "@/lib/auth";
 import { parseJsonBody, parsePositiveInt } from "@/lib/validation";
-import { currentUser } from "@clerk/nextjs/server";
 import { and, eq, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -34,8 +34,8 @@ const normalizeOutput = (output: string) =>
 
 export async function POST(req: NextRequest) {
     try {
-        const [user, body] = await Promise.all([
-            currentUser(),
+        const [email, body] = await Promise.all([
+            getAuthenticatedEmail(),
             parseJsonBody<{
                 exerciseId?: unknown;
                 usedHint?: unknown;
@@ -43,7 +43,6 @@ export async function POST(req: NextRequest) {
             }>(req),
         ]);
 
-        const email = user?.primaryEmailAddress?.emailAddress;
         if (!email) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }

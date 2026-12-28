@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { getAuthenticatedEmail } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { parsePositiveInt } from "./validation";
 
@@ -10,8 +10,7 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "")
 
 // Returns an error response if the current user is not an admin, otherwise null
 export async function requireAdmin(): Promise<NextResponse | null> {
-    const user = await currentUser();
-    const email = user?.primaryEmailAddress?.emailAddress?.toLowerCase();
+    const email = (await getAuthenticatedEmail())?.toLowerCase();
 
     if (!email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

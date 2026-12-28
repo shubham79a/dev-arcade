@@ -6,7 +6,7 @@ import {
   EnrolledCourseTable,
   ExerciseTable,
 } from "@/config/schema";
-import { currentUser } from "@clerk/nextjs/server";
+import { getAuthenticatedEmail } from "@/lib/auth";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -31,8 +31,8 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: "Invalid course ID" }, { status: 400 });
       }
 
-      const [user, courseRows, chapterRows, exerciseRows] = await Promise.all([
-        currentUser().catch(() => null),
+      const [userEmail, courseRows, chapterRows, exerciseRows] = await Promise.all([
+        getAuthenticatedEmail(),
         db.select().from(CourseTable).where(eq(CourseTable.id, courseIdNum)),
         db
           .select()
@@ -57,8 +57,6 @@ export async function GET(req: NextRequest) {
       if (courseRows.length === 0) {
         return NextResponse.json({ error: "Course not found" }, { status: 404 });
       }
-
-      const userEmail = user?.primaryEmailAddress?.emailAddress;
 
       const [enrolledCourse, completedExercises] = userEmail
         ? await Promise.all([
@@ -109,8 +107,7 @@ export async function GET(req: NextRequest) {
     }
 
     // 3. Enrolled courses summary for authenticated user
-    const user = await currentUser();
-    const userEmail = user?.primaryEmailAddress?.emailAddress;
+    const userEmail = await getAuthenticatedEmail();
 
     if (!userEmail) {
       return NextResponse.json(

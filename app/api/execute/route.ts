@@ -1,7 +1,7 @@
 import { LANGUAGES } from "@/config/languages";
 import { Judge0Error, runOnJudge0 } from "@/lib/judge0";
+import { getAuthenticatedEmail } from "@/lib/auth";
 import { parseJsonBody, parsePositiveInt } from "@/lib/validation";
-import { currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
 const MAX_CODE_LENGTH = 100_000;
@@ -11,12 +11,11 @@ const ALLOWED_LANGUAGE_IDS = new Set(
 );
 
 export async function POST(req: NextRequest) {
-    const [user, body] = await Promise.all([
-        currentUser(),
+    const [email, body] = await Promise.all([
+        getAuthenticatedEmail(),
         parseJsonBody<{ code?: unknown; languageId?: unknown; stdin?: unknown }>(req),
     ]);
 
-    const email = user?.primaryEmailAddress?.emailAddress;
     if (!email) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
